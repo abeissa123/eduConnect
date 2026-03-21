@@ -96,7 +96,10 @@ service cloud.firestore {
              data.roomId is string &&
              data.senderUid == request.auth.uid &&
              data.senderName is string &&
-             data.text is string && data.text.size() > 0 && data.text.size() < 5000;
+             data.text is string && data.text.size() > 0 && data.text.size() < 5000 &&
+             (data.replyToId == null || data.replyToId is string) &&
+             (data.replyToText == null || data.replyToText is string) &&
+             (data.replyToSenderName == null || data.replyToSenderName is string);
     }
 
     function isValidCall(data) {

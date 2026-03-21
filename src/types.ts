@@ -27,6 +27,9 @@ export interface Message {
   senderPhoto?: string;
   text: string;
   reactions?: Record<string, string[]>;
+  replyToId?: string;
+  replyToText?: string;
+  replyToSenderName?: string;
   createdAt: Timestamp;
 }
 

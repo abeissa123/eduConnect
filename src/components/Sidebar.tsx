@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { ChatRoom, UserProfile } from '../types';
-import { Hash, Plus, LogOut, User as UserIcon, MessageSquare, Bell, Settings, School, GraduationCap } from 'lucide-react';
+import { Hash, Plus, LogOut, User as UserIcon, MessageSquare, Bell, Settings, School, GraduationCap, Search, X } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { toast } from 'sonner';
 
@@ -26,6 +26,7 @@ export default function Sidebar({ onSelectRoom, onOpenProfile, selectedRoomId }:
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newRoomName, setNewRoomName] = useState('');
   const [newRoomDesc, setNewRoomDesc] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   
   // Track last viewed time for each room
   const [lastViewed, setLastViewed] = useState<Record<string, number>>(() => {
@@ -85,15 +86,19 @@ export default function Sidebar({ onSelectRoom, onOpenProfile, selectedRoomId }:
     return () => unsubscribe();
   }, [selectedRoomId, onSelectRoom]);
 
-  // Update last viewed when room is selected
+  const selectedRoomLastMessageAt = rooms.find(r => r.id === selectedRoomId)?.lastMessageAt;
+
+  // Update last viewed when room is selected OR when new messages arrive in the selected room
   useEffect(() => {
     if (selectedRoomId) {
       const now = Date.now();
-      const updated = { ...lastViewed, [selectedRoomId]: now };
-      setLastViewed(updated);
-      localStorage.setItem('educonnect_last_viewed', JSON.stringify(updated));
+      setLastViewed(prev => {
+        const updated = { ...prev, [selectedRoomId]: now };
+        localStorage.setItem('educonnect_last_viewed', JSON.stringify(updated));
+        return updated;
+      });
     }
-  }, [selectedRoomId]);
+  }, [selectedRoomId, selectedRoomLastMessageAt]);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,6 +205,30 @@ export default function Sidebar({ onSelectRoom, onOpenProfile, selectedRoomId }:
           )}
         </div>
       </div>
+      
+      {/* Search Bar */}
+      <div className="px-6 py-2">
+        <div className="relative group">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <Search size={16} className="text-gray-400 group-focus-within:text-indigo-500 transition-colors" />
+          </div>
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Rechercher un salon..."
+            className="w-full pl-10 pr-10 py-2 bg-gray-50 border border-black/5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white outline-none transition-all"
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Rooms List */}
       <div className="flex-1 overflow-y-auto p-4 space-y-1">
@@ -213,28 +242,36 @@ export default function Sidebar({ onSelectRoom, onOpenProfile, selectedRoomId }:
           </button>
         </div>
 
-        {rooms.map((room) => {
-          const unread = isUnread(room);
-          return (
-            <button
-              key={room.id}
-              onClick={() => onSelectRoom(room)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative ${
-                selectedRoomId === room.id 
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-100' 
-                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-              }`}
-            >
-              <Hash size={18} className={selectedRoomId === room.id ? 'text-indigo-200' : 'text-gray-400'} />
-              <span className={`text-sm truncate flex-1 text-left ${unread ? 'font-bold text-gray-900' : 'font-medium'}`}>
-                {room.name}
-              </span>
-              {unread && (
-                <div className="w-2 h-2 bg-indigo-600 rounded-full animate-pulse" />
-              )}
-            </button>
-          );
-        })}
+        {rooms
+          .filter(room => room.name.toLowerCase().includes(searchTerm.toLowerCase()))
+          .map((room) => {
+            const unread = isUnread(room);
+            return (
+              <button
+                key={room.id}
+                onClick={() => onSelectRoom(room)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative ${
+                  selectedRoomId === room.id 
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-100' 
+                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                }`}
+              >
+                <Hash size={18} className={selectedRoomId === room.id ? 'text-indigo-200' : 'text-gray-400'} />
+                <span className={`text-sm truncate flex-1 text-left ${unread ? 'font-bold text-gray-900' : 'font-medium'}`}>
+                  {room.name}
+                </span>
+                {unread && (
+                  <div className="w-2 h-2 bg-indigo-600 rounded-full animate-pulse" />
+                )}
+              </button>
+            );
+          })}
+        
+        {rooms.filter(room => room.name.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 && (
+          <div className="text-center py-8">
+            <p className="text-xs text-gray-400 italic">Aucun salon trouvé</p>
+          </div>
+        )}
       </div>
 
       {/* Create Room Modal */}

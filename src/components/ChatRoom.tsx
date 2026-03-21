@@ -16,7 +16,8 @@ import {
 import { db, auth } from '../firebase';
 import { Message, ChatRoom, ReadReceipt, TypingIndicator, Call } from '../types';
 import { format } from 'date-fns';
-import { Send, Hash, User as UserIcon, CheckCheck, Smile, MoreHorizontal, Video, Phone, PhoneOff, Loader2 } from 'lucide-react';
+import { fr } from 'date-fns/locale';
+import { Send, Hash, User as UserIcon, CheckCheck, Smile, MoreHorizontal, Video, Phone, PhoneOff, Loader2, Reply, X, Info, MessageSquare, Users, Calendar } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import CallOverlay from './CallOverlay';
 
@@ -35,6 +36,8 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
   const [isCalling, setIsCalling] = useState(false);
   const [callType, setCallType] = useState<'voice' | 'video'>('video');
   const [newMessage, setNewMessage] = useState('');
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [showStats, setShowStats] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeEmojiPicker, setActiveEmojiPicker] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -236,7 +239,14 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
 
     const user = auth.currentUser;
     const messageText = newMessage.trim();
+    const replyData = replyingTo ? {
+      replyToId: replyingTo.id,
+      replyToText: replyingTo.text,
+      replyToSenderName: replyingTo.senderName
+    } : {};
+    
     setNewMessage('');
+    setReplyingTo(null);
 
     try {
       await addDoc(collection(db, 'rooms', room.id, 'messages'), {
@@ -246,6 +256,7 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
         senderPhoto: user.photoURL || '',
         text: messageText,
         reactions: {},
+        ...replyData,
         createdAt: serverTimestamp()
       });
 
@@ -385,6 +396,13 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
               </button>
             </>
           )}
+          <button 
+            onClick={() => setShowStats(!showStats)}
+            className={`p-2 rounded-xl transition-all ${showStats ? 'bg-indigo-100 text-indigo-600' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
+            title="Statistiques du salon"
+          >
+            <Info size={20} />
+          </button>
         </div>
       </div>
 
@@ -461,6 +479,18 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
                       )}
                       
                       <div className="relative group/msg">
+                        {/* Reply Context */}
+                        {msg.replyToId && (
+                          <div className={`mb-1 p-2 rounded-lg border-l-4 text-xs max-w-full truncate ${
+                            isMe 
+                              ? 'bg-white/10 border-white/30 text-white/80' 
+                              : 'bg-gray-50 border-indigo-300 text-gray-500'
+                          }`}>
+                            <p className="font-bold mb-0.5">{msg.replyToSenderName}</p>
+                            <p className="truncate italic">{msg.replyToText}</p>
+                          </div>
+                        )}
+                        
                         <div className={`px-4 py-2 rounded-2xl text-sm ${
                           isMe 
                             ? 'bg-indigo-600 text-white rounded-tr-none shadow-sm' 
@@ -469,11 +499,19 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
                           {msg.text}
                         </div>
 
-                        {/* Reaction Button */}
-                        <div className={`absolute top-0 ${isMe ? '-left-8' : '-right-8'} opacity-0 group-hover/msg:opacity-100 transition-opacity`}>
+                        {/* Message Actions */}
+                        <div className={`absolute top-0 ${isMe ? '-left-16' : '-right-16'} opacity-0 group-hover/msg:opacity-100 transition-opacity flex gap-1`}>
+                          <button 
+                            onClick={() => setReplyingTo(msg)}
+                            className="p-1.5 bg-white rounded-full border border-black/5 shadow-sm text-gray-400 hover:text-indigo-600 transition-colors"
+                            title="Répondre"
+                          >
+                            <Reply size={14} />
+                          </button>
                           <button 
                             onClick={() => setActiveEmojiPicker(activeEmojiPicker === msg.id ? null : msg.id)}
                             className="p-1.5 bg-white rounded-full border border-black/5 shadow-sm text-gray-400 hover:text-indigo-600 transition-colors"
+                            title="Réagir"
                           >
                             <Smile size={14} />
                           </button>
@@ -598,12 +636,39 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
 
       {/* Input */}
       <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-black/5">
+        <AnimatePresence>
+          {replyingTo && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mb-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100 flex items-center justify-between"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 bg-indigo-100 text-indigo-600 rounded-lg">
+                  <Reply size={16} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Réponse à {replyingTo.senderName}</p>
+                  <p className="text-sm text-indigo-700 truncate">{replyingTo.text}</p>
+                </div>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                className="p-1 text-indigo-400 hover:text-indigo-600 hover:bg-indigo-100 rounded-full transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="relative flex items-center">
           <input
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Écrivez votre message..."
+            placeholder={replyingTo ? "Écrivez votre réponse..." : "Écrivez votre message..."}
             className="w-full pl-4 pr-12 py-3 bg-gray-100 border-none rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all outline-none text-sm"
           />
           <button
@@ -625,6 +690,111 @@ export default function ChatRoomComponent({ room }: ChatRoomProps) {
             callType={callType}
             onClose={endCall}
           />
+        )}
+      </AnimatePresence>
+
+      {/* Stats Sidebar Overlay */}
+      <AnimatePresence>
+        {showStats && (
+          <>
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowStats(false)}
+              className="absolute inset-0 bg-black/20 backdrop-blur-sm z-30"
+            />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="absolute top-0 right-0 h-full w-80 bg-white shadow-2xl z-40 border-l border-black/5 flex flex-col"
+            >
+              <div className="p-6 border-b border-black/5 flex items-center justify-between">
+                <h3 className="font-bold text-gray-900 flex items-center gap-2">
+                  <Info size={18} className="text-indigo-600" />
+                  À propos du salon
+                </h3>
+                <button 
+                  onClick={() => setShowStats(false)}
+                  className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-6 space-y-8">
+                {/* Room Info */}
+                <div className="space-y-4">
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-100 flex items-center justify-center text-indigo-600 mx-auto">
+                    <Hash size={32} />
+                  </div>
+                  <div className="text-center">
+                    <h4 className="text-lg font-bold text-gray-900">{room.name}</h4>
+                    <p className="text-sm text-gray-500 mt-1">{room.description || "Aucune description fournie."}</p>
+                  </div>
+                </div>
+
+                {/* Stats Grid */}
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="p-4 bg-gray-50 rounded-2xl border border-black/5 flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                      <MessageSquare size={20} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Messages</p>
+                      <p className="text-lg font-bold text-gray-900">{messages.length}</p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-gray-50 rounded-2xl border border-black/5 flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                      <Users size={20} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Participants Actifs</p>
+                      <p className="text-lg font-bold text-gray-900">{readReceipts.length}</p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-gray-50 rounded-2xl border border-black/5 flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+                      <Calendar size={20} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Créé le</p>
+                      <p className="text-sm font-bold text-gray-900">
+                        {room.createdAt ? format(room.createdAt.toDate(), 'dd MMMM yyyy', { locale: fr }) : '...'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Participants List */}
+                <div className="space-y-4">
+                  <h5 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Membres récents</h5>
+                  <div className="space-y-3">
+                    {readReceipts.slice(0, 10).map((receipt) => (
+                      <div key={receipt.userId} className="flex items-center gap-3">
+                        {receipt.photoURL ? (
+                          <img src={receipt.photoURL} alt="" className="w-8 h-8 rounded-full border border-black/5" referrerPolicy="no-referrer" />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">
+                            {receipt.displayName?.charAt(0)}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-gray-900 truncate">{receipt.displayName}</p>
+                          <p className="text-[10px] text-gray-400">Dernière activité: {receipt.lastReadAt ? format(receipt.lastReadAt.toDate(), 'HH:mm') : '...'}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
     </div>
