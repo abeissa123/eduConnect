@@ -1,0 +1,5 @@
+{
+  "name": "EduConnect",
+  "description": "Une application de messagerie sécurisée et collaborative pour les étudiants.",
+  "requestFramePermissions": ["camera", "microphone"]
+}

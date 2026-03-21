@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Student profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique identifier for the user" },
+        "displayName": { "type": "string", "description": "Full name of the student" },
+        "email": { "type": "string", "format": "email", "description": "University email address" },
+        "photoURL": { "type": "string", "format": "uri", "description": "Profile picture URL" },
+        "university": { "type": "string", "description": "University name" },
+        "major": { "type": "string", "description": "Field of study" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt"]
+    },
+    "Room": {
+      "title": "Chat Room",
+      "description": "A group chat room for students",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the room" },
+        "name": { "type": "string", "description": "Name of the chat room" },
+        "description": { "type": "string", "description": "Description of the room's purpose" },
+        "createdBy": { "type": "string", "description": "UID of the user who created the room" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Room creation timestamp" },
+        "lastMessageAt": { "type": "string", "format": "date-time", "description": "Timestamp of the last message sent" }
+      },
+      "required": ["id", "name", "createdBy", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A message sent in a chat room",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the message" },
+        "roomId": { "type": "string", "description": "ID of the room where the message was sent" },
+        "senderUid": { "type": "string", "description": "UID of the sender" },
+        "senderName": { "type": "string", "description": "Name of the sender at the time of sending" },
+        "senderPhoto": { "type": "string", "format": "uri", "description": "Photo URL of the sender at the time of sending" },
+        "text": { "type": "string", "description": "Content of the message" },
+        "reactions": { "type": "object", "description": "Map of emoji to list of user UIDs" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Message sent timestamp" }
+      },
+      "required": ["id", "roomId", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "ReadReceipt": {
+      "title": "Read Receipt",
+      "description": "Tracks when a user last read messages in a room",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the user" },
+        "lastReadAt": { "type": "string", "format": "date-time", "description": "Timestamp of last read" },
+        "displayName": { "type": "string", "description": "User's display name" },
+        "photoURL": { "type": "string", "format": "uri", "description": "User's photo URL" }
+      },
+      "required": ["userId", "lastReadAt"]
+    },
+    "TypingIndicator": {
+      "title": "Typing Indicator",
+      "description": "Tracks if a user is currently typing in a room",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the user" },
+        "displayName": { "type": "string", "description": "User's display name" },
+        "isTyping": { "type": "boolean", "description": "Whether the user is typing" },
+        "lastUpdatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["userId", "isTyping", "lastUpdatedAt"]
+    },
+    "Reaction": {
+      "title": "Reaction",
+      "description": "An emoji reaction to a message",
+      "type": "object",
+      "properties": {
+        "emoji": { "type": "string", "description": "The emoji character" },
+        "userIds": { "type": "array", "items": { "type": "string" }, "description": "List of user UIDs who reacted with this emoji" }
+      },
+      "required": ["emoji", "userIds"]
+    },
+    "Call": {
+      "title": "Call",
+      "description": "A voice or video call in a room",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the call" },
+        "roomId": { "type": "string", "description": "ID of the room where the call is happening" },
+        "type": { "type": "string", "enum": ["voice", "video"], "description": "Type of call" },
+        "status": { "type": "string", "enum": ["active", "ended"], "description": "Current status of the call" },
+        "startedBy": { "type": "string", "description": "UID of the user who started the call" },
+        "startedByName": { "type": "string", "description": "Name of the user who started the call" },
+        "startedAt": { "type": "string", "format": "date-time", "description": "Call start timestamp" },
+        "endedAt": { "type": "string", "format": "date-time", "description": "Call end timestamp" }
+      },
+      "required": ["id", "roomId", "type", "status", "startedBy", "startedByName", "startedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Chat room documents"
+    },
+    "/rooms/{roomId}/calls/{callId}": {
+      "schema": "Call",
+      "description": "Call sessions within a specific chat room"
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages within a specific chat room"
+    },
+    "/rooms/{roomId}/readReceipts/{userId}": {
+      "schema": "ReadReceipt",
+      "description": "Read receipts for users in a room"
+    },
+    "/rooms/{roomId}/typing/{userId}": {
+      "schema": "TypingIndicator",
+      "description": "Typing status for users in a room"
+    }
+  }
+}
