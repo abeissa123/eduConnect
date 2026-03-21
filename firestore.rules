@@ -59,7 +59,7 @@ service cloud.firestore {
     }
 
     function isValidUrl(url) {
-      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+      return url is string && (url == "" || url.matches("^https://.*") || url.matches("^http://.*"));
     }
 
     function hasRequiredFields(fields) {
@@ -77,7 +77,7 @@ service cloud.firestore {
     function isValidUser(data) {
       return hasRequiredFields(['uid', 'displayName', 'email', 'createdAt']) &&
              data.uid == request.auth.uid &&
-             data.displayName is string && data.displayName.size() > 0 && data.displayName.size() < 100 &&
+             data.displayName is string && data.displayName.size() >= 0 && data.displayName.size() < 100 &&
              isValidEmail(data.email) &&
              (data.photoURL == null || isValidUrl(data.photoURL)) &&
              (data.university == null || (data.university is string && data.university.size() < 100)) &&
@@ -85,18 +85,27 @@ service cloud.firestore {
     }
 
     function isValidRoom(data) {
-      return hasRequiredFields(['id', 'name', 'createdBy', 'createdAt']) &&
-             data.id is string && data.id.size() > 0 &&
+      return hasRequiredFields(['name', 'createdBy', 'createdAt', 'lastMessageAt']) &&
              data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
              data.createdBy == request.auth.uid &&
              (data.description == null || (data.description is string && data.description.size() < 500));
     }
 
     function isValidMessage(data) {
-      return hasRequiredFields(['id', 'roomId', 'senderUid', 'senderName', 'text', 'createdAt']) &&
+      return hasRequiredFields(['roomId', 'senderUid', 'senderName', 'text', 'createdAt']) &&
+             data.roomId is string &&
              data.senderUid == request.auth.uid &&
-             data.text is string && data.text.size() > 0 && data.text.size() < 2000 &&
-             data.senderName is string && data.senderName.size() > 0;
+             data.senderName is string &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 5000;
+    }
+
+    function isValidCall(data) {
+      return hasRequiredFields(['roomId', 'type', 'status', 'startedBy', 'startedByName', 'startedAt']) &&
+             data.roomId is string &&
+             data.type in ['voice', 'video'] &&
+             data.status in ['active', 'ended'] &&
+             data.startedBy == request.auth.uid &&
+             data.startedByName is string;
     }
 
     // ===============================================================
@@ -123,7 +132,7 @@ service cloud.firestore {
 
       match /calls/{callId} {
         allow read: if isAuthenticated();
-        allow create: if isAuthenticated() && 
+        allow create: if isAuthenticated() && isValidCall(request.resource.data) &&
                       request.resource.data.roomId == roomId &&
                       request.resource.data.status == 'active';
         allow update: if isAuthenticated() && 
