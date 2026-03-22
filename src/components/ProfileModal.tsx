@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db, auth } from '../firebase';
+import { handleFirestoreError, OperationType } from '../utils/firestoreErrors';
 import { UserProfile } from '../types';
 import { X, GraduationCap, School, User as UserIcon, Camera, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -40,6 +41,9 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
       }
     } catch (err) {
       console.error("Error fetching profile:", err);
+      if (err instanceof Error && err.message.includes('permission')) {
+        handleFirestoreError(err, OperationType.GET, `users/${auth.currentUser.uid}`);
+      }
       setError("Impossible de charger le profil.");
     } finally {
       setLoading(false);
@@ -62,6 +66,9 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
       onClose();
     } catch (err) {
       console.error("Error updating profile:", err);
+      if (err instanceof Error && err.message.includes('permission')) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${auth.currentUser.uid}`);
+      }
       setError("Erreur lors de la mise à jour du profil.");
     } finally {
       setSaving(false);

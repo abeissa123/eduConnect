@@ -7,6 +7,7 @@ export interface UserProfile {
   photoURL?: string;
   university?: string;
   major?: string;
+  role?: 'student' | 'admin';
   createdAt: Timestamp;
 }
 
@@ -26,11 +27,18 @@ export interface Message {
   senderName: string;
   senderPhoto?: string;
   text: string;
+  audioUrl?: string;
+  fileUrl?: string;
+  fileName?: string;
+  fileSize?: number;
+  fileType?: string;
+  type?: 'text' | 'voice' | 'file' | 'image';
   reactions?: Record<string, string[]>;
   replyToId?: string;
   replyToText?: string;
   replyToSenderName?: string;
   createdAt: Timestamp;
+  editedAt?: Timestamp;
 }
 
 export interface ReadReceipt {
@@ -61,4 +69,14 @@ export interface Call {
   startedByName: string;
   startedAt: Timestamp;
   endedAt?: Timestamp;
+}
+
+export interface DirectChat {
+  id: string;
+  participants: string[];
+  lastMessageAt?: Timestamp;
+  lastMessageText?: string;
+  createdAt: Timestamp;
+  // UI helper fields
+  otherUser?: UserProfile;
 }

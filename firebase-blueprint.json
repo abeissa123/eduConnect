@@ -40,6 +40,12 @@
         "senderName": { "type": "string", "description": "Name of the sender at the time of sending" },
         "senderPhoto": { "type": "string", "format": "uri", "description": "Photo URL of the sender at the time of sending" },
         "text": { "type": "string", "description": "Content of the message" },
+        "audioUrl": { "type": "string", "format": "uri", "description": "URL of the voice message" },
+        "fileUrl": { "type": "string", "format": "uri", "description": "URL of the shared file" },
+        "fileName": { "type": "string", "description": "Original name of the file" },
+        "fileSize": { "type": "number", "description": "Size of the file in bytes" },
+        "fileType": { "type": "string", "description": "MIME type of the file" },
+        "type": { "type": "string", "enum": ["text", "voice", "file", "image"], "description": "Type of message" },
         "reactions": { "type": "object", "description": "Map of emoji to list of user UIDs" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Message sent timestamp" }
       },
@@ -94,6 +100,19 @@
         "endedAt": { "type": "string", "format": "date-time", "description": "Call end timestamp" }
       },
       "required": ["id", "roomId", "type", "status", "startedBy", "startedByName", "startedAt"]
+    },
+    "DirectChat": {
+      "title": "Direct Chat",
+      "description": "A private conversation between two students",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier (sorted_uid1_uid2)" },
+        "participants": { "type": "array", "items": { "type": "string" }, "description": "List of the two user UIDs" },
+        "lastMessageAt": { "type": "string", "format": "date-time", "description": "Timestamp of the last message sent" },
+        "lastMessageText": { "type": "string", "description": "Preview of the last message" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Conversation creation timestamp" }
+      },
+      "required": ["id", "participants", "createdAt"]
     }
   },
   "firestore": {
@@ -120,6 +139,14 @@
     "/rooms/{roomId}/typing/{userId}": {
       "schema": "TypingIndicator",
       "description": "Typing status for users in a room"
+    },
+    "/direct_chats/{chatId}": {
+      "schema": "DirectChat",
+      "description": "Direct conversation documents"
+    },
+    "/direct_chats/{chatId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages within a private conversation"
     }
   }
 }
